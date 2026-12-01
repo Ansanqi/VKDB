@@ -1,0 +1,62 @@
+{% extends "datasets/base.html" %}
+
+{% block content %}
+<section class="section-head">
+    <div>
+        <h1>{{ dataset.name }}</h1>
+        <p class="muted">{{ dataset.description }}</p>
+    </div>
+    <a class="primary-btn" href="{% url 'dataset_download' dataset.id %}">Download Dataset</a>
+</section>
+
+<section class="panel">
+    <h2>Dataset Details</h2>
+    <dl class="detail-list">
+        <div><dt>Cell Type</dt><dd>{{ dataset.public_cell_type }}</dd></div>
+        <div><dt>Category</dt><dd>{{ dataset.public_content }}{% if dataset.public_disease %}<br><span class="muted">Disease: {{ dataset.public_disease }}</span>{% endif %}</dd></div>
+        <div><dt>Dimension</dt><dd>{{ dataset.data_dimension }}</dd></div>
+        <div><dt>File Size</dt><dd>{{ dataset.file_size }}</dd></div>
+        <div><dt>File Path</dt><dd>{{ dataset.file_path }}</dd></div>
+    </dl>
+</section>
+
+<section class="panel">
+    <h2>Target Gene Index</h2>
+    <div class="gene-list">
+        {% for gene in target_genes %}
+            <span>{{ gene }}</span>
+        {% empty %}
+            <p class="muted">No target gene index is available for this dataset.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="panel">
+    <h2>obs Table Preview</h2>
+
+    {% if obs_error %}
+        <p class="muted">{{ obs_error }}</p>
+    {% else %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        {% for col in obs_columns %}
+                            <th>{{ col }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in obs_rows %}
+                        <tr>
+                            {% for cell in row %}
+                                <td>{{ cell }}</td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

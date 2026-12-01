@@ -1,0 +1,60 @@
+{% extends "datasets/base.html" %}
+
+{% block extra_head %}
+<style>
+  .catalog-results-page { max-width: 1160px; margin: 0 auto; padding: 28px 22px 48px; }
+  .catalog-results-page .section-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin: 0 0 18px; }
+  .catalog-results-page .section-head h1 { margin: 0; font-size: 25px; line-height: 1.25; }
+  .catalog-results-page .section-head p { margin: 6px 0 0; }
+  .catalog-results-page .card-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 14px; }
+  .catalog-results-page .data-card { display: flex; min-width: 0; min-height: 0; flex-direction: column; gap: 12px; padding: 17px; }
+  .catalog-results-page .card-main h2 { margin: 0 0 5px; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+  .catalog-results-page .card-main p { margin: 0; line-height: 1.45; }
+  .catalog-results-page .meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0; }
+  .catalog-results-page .meta > div { min-width: 0; padding-top: 8px; border-top: 1px solid #e5ecea; }
+  .catalog-results-page .meta dd { margin: 3px 0 0; overflow-wrap: anywhere; }
+  .catalog-results-page .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: auto; padding-top: 2px; }
+  @media (max-width: 760px) {
+    .catalog-results-page { padding: 20px 14px 32px; }
+    .catalog-results-page .meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="catalog-results-page">
+<section class="section-head">
+    <div>
+        <h1>Search Results</h1>
+        <p class="muted">{{ result_count }} datasets found.</p>
+    </div>
+    <a class="secondary-btn" href="{% url 'dataset_search' %}">New Search</a>
+</section>
+
+<section class="card-grid">
+    {% for dataset in datasets %}
+        <article class="data-card">
+            <div class="card-main">
+                <h2>{{ dataset.name }}</h2>
+                <p>{{ dataset.description }}</p>
+            </div>
+
+            <dl class="meta">
+                <div><dt>Cell Type</dt><dd>{{ dataset.public_cell_type }}</dd></div>
+                <div><dt>Category</dt><dd>{{ dataset.public_content }}{% if dataset.public_disease %}<br><span class="muted">Disease: {{ dataset.public_disease }}</span>{% endif %}</dd></div>
+                <div><dt>Dimension</dt><dd>{{ dataset.data_dimension }}</dd></div>
+                <div><dt>File Size</dt><dd>{{ dataset.file_size }}</dd></div>
+                <div><dt>Target Genes</dt><dd>{{ dataset.target_gene_summary|default:"-" }}</dd></div>
+            </dl>
+
+            <div class="actions">
+                <a class="secondary-btn" href="{% url 'dataset_detail' dataset.id %}">Details</a>
+                <a class="primary-btn" href="{% url 'dataset_download' dataset.id %}">Download</a>
+            </div>
+        </article>
+    {% empty %}
+        <div class="empty">No matching datasets found.</div>
+    {% endfor %}
+</section>
+</main>
+{% endblock %}

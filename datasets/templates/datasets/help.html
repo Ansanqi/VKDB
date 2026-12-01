@@ -1,0 +1,132 @@
+{% extends "datasets/base.html" %}
+{% load static %}
+
+{% block title %}VKDB Help{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'datasets/help.css' %}">{% endblock %}
+
+{% block content %}
+<main class="help-page">
+  <header class="help-header">
+    <p class="help-kicker">Documentation</p>
+    <h1>VKDB Help and Metric Guide</h1>
+    <p>This page explains the downloadable data catalog, primary-model selection and constraint correction in Virtual KO Explorer, and the technical metrics stored in prediction output files.</p>
+  </header>
+
+  <nav class="help-index" aria-label="Help topics">
+    <a href="#catalog">Data Catalog</a>
+    <a href="#workflow">Virtual KO Workflow</a>
+    <a href="#single-model">Single-model Metrics</a>
+    <a href="#agreement">Model Agreement</a>
+    <a href="#outputs">Output Files</a>
+    <a href="#contact">Contact</a>
+  </nav>
+
+  <section id="catalog" class="help-section">
+    <h2>Data Catalog</h2>
+    <p>The Data Catalog searches downloadable single-cell datasets. Cell type, target gene, dataset content, disease type, and data shape can be combined. A result record provides the dataset description, biological context, file download, and an observation table preview when available.</p>
+  </section>
+
+  <section id="workflow" class="help-section">
+    <h2>Virtual KO Workflow</h2>
+    <p>A Virtual KO task represents one dataset and one target gene. The same background cells are evaluated by GCN-diff, HGCN-diff, and HGAT-diff. Each model predicts a knockout expression profile and a response vector for downstream genes.</p>
+    <p>The system calculates each model's mean pairwise Top 100 Directional Agreement with the other available models. The model with the highest value is selected as the primary model. If models tie, their mean pairwise Delta Pearson is used as the tie-breaker.</p>
+    <p>The other models become constraint models. Candidate genes start from the primary model's Top 100 list and must be supported by at least one constraint model. When both constraint models agree on the opposite direction, the majority direction corrects the primary model result.</p>
+    <div class="formula-line"><code>delta = predicted KO mean - control mean</code></div>
+    <p>A positive corrected delta predicts upregulation, a negative corrected delta predicts downregulation, and the absolute value describes the predicted response magnitude. Corrected Delta is averaged only across models supporting the final majority direction.</p>
+    <p class="important-note"><strong>Important:</strong> Control-versus-KO similarity and agreement among models are not prediction accuracy. Experimental validation scores are not displayed in the current release because the validation workflow is still under review.</p>
+  </section>
+
+  <section id="single-model" class="help-section">
+    <h2>Technical Single-model Metrics</h2>
+    <div class="table-scroll">
+      <table class="help-table">
+        <thead><tr><th>Displayed metric</th><th>Definition</th><th>Interpretation</th><th>Direction</th></tr></thead>
+        <tbody>
+          <tr><td>Control-KO Pearson Profile Similarity</td><td><code>Pearson(control_mean, KO_mean)</code></td><td>Linear similarity between the overall control and predicted KO expression profiles. A high value does not indicate prediction accuracy.</td><td>Closer to 1 means the global profiles retain a similar linear pattern.</td></tr>
+          <tr><td>Control-KO Spearman Profile Similarity</td><td><code>Spearman(control_mean, KO_mean)</code></td><td>Stability of the response-gene expression ranking after virtual KO.</td><td>Closer to 1 means more similar rank order.</td></tr>
+          <tr><td>Control-KO R2 Profile Similarity</td><td><code>R2(control_mean, KO_mean)</code></td><td>Profile agreement with stronger sensitivity to scale differences than Pearson correlation.</td><td>Higher values indicate closer numerical scale; values may be below zero.</td></tr>
+          <tr><td>Control-KO Cosine Profile Similarity</td><td>Cosine similarity of the two mean expression vectors.</td><td>Similarity of the overall vector direction rather than exact magnitude.</td><td>Closer to 1 means more similar direction.</td></tr>
+          <tr><td>Profile MAE</td><td><code>mean(abs(KO_mean - control_mean))</code></td><td>Average predicted change per observed gene.</td><td>Larger values indicate a stronger average perturbation.</td></tr>
+          <tr><td>Profile RMSE</td><td><code>sqrt(mean((KO_mean - control_mean)^2))</code></td><td>Mean-profile change that gives more weight to a small number of large responses.</td><td>Larger values indicate stronger large-magnitude changes.</td></tr>
+          <tr><td>Mean Absolute Delta</td><td>Mean absolute prediction-minus-control difference across all cell by observed-gene entries.</td><td>Average change at the single-cell inference level.</td><td>Larger values indicate stronger average cell-level change.</td></tr>
+          <tr><td>All-entry RMSE</td><td>RMSE across all cell by observed-gene entries.</td><td>Cell-level overall difference with additional sensitivity to large changes.</td><td>Larger values indicate stronger cell-level deviation.</td></tr>
+          <tr><td>Transcriptome Perturbation Strength</td><td><code>sqrt(sum(delta_gene^2))</code>, stored as <code>Delta_mean_L2</code>.</td><td>Length of the predicted mean perturbation vector. It is a model-derived magnitude, not an experimentally measured effect size.</td><td>Larger values indicate a stronger predicted global transcriptomic effect.</td></tr>
+          <tr><td>Target Expression Before KO</td><td>Mean target-gene expression in control background cells.</td><td>Describes whether and how strongly the target is expressed before virtual KO.</td><td>Descriptive.</td></tr>
+          <tr><td>Target Expression After KO</td><td>Mean predicted target-gene expression after the KO clamp.</td><td>Checks whether the virtual KO operation suppressed the target as intended.</td><td>Values close to 0 are expected.</td></tr>
+          <tr><td>Target Remaining Ratio</td><td><code>Target_KO_mean / Target_control_mean</code></td><td>KO execution quality-control ratio.</td><td>Values close to 0 are expected when the denominator is informative.</td></tr>
+          <tr><td>Observed Model Genes</td><td>Number of genes in the 18,080-gene model space observed in the input dataset.</td><td>Input gene coverage before zero filling.</td><td>Higher is generally better.</td></tr>
+          <tr><td>Zero-filled Model Genes</td><td>Number of model-space genes absent from the input and filled with zero.</td><td>Absolute input missingness.</td><td>Lower is generally better.</td></tr>
+          <tr><td>Zero-filled Gene Fraction</td><td><code>zero-filled genes / 18,080</code></td><td>Proportion of the model input space not directly observed.</td><td>Lower is generally better.</td></tr>
+          <tr><td>Total Cells</td><td>Number of cells in the source dataset.</td><td>Dataset-scale metadata.</td><td>Descriptive.</td></tr>
+          <tr><td>Background Cells</td><td>Number of cells actually used as the model background.</td><td>Effective prediction input size.</td><td>Descriptive.</td></tr>
+          <tr><td>Model Gene Space</td><td>Number of genes in the fixed model coordinate system.</td><td>Expected to be 18,080 for the current models.</td><td>Quality control.</td></tr>
+          <tr><td>Background Mode</td><td><code>CONTROL_ONLY</code> or <code>ALL_CELLS</code>.</td><td>Indicates whether only annotated control cells or all cells formed the prediction background.</td><td>Method metadata.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="agreement" class="help-section">
+    <h2>Pairwise Model Agreement</h2>
+    <p>Agreement metrics compare two models using genes observed in the original input. Three pairwise comparisons are possible: GCN-diff versus HGCN-diff, GCN-diff versus HGAT-diff, and HGCN-diff versus HGAT-diff.</p>
+    <div class="table-scroll">
+      <table class="help-table">
+        <thead><tr><th>Metric</th><th>Definition</th><th>Recommended interpretation</th></tr></thead>
+        <tbody>
+          <tr><td>Delta Pearson</td><td>Pearson correlation between two predicted delta vectors.</td><td>Agreement across complete downstream change vectors and the tie-breaker for primary-model selection.</td></tr>
+          <tr><td>Delta Spearman</td><td>Spearman correlation between two delta vectors.</td><td>Agreement in response-gene ranking.</td></tr>
+          <tr><td>Delta Cosine</td><td>Cosine similarity between two delta vectors.</td><td>Agreement in the direction of the complete perturbation vector.</td></tr>
+          <tr><td>Top 100 Directional Agreement</td><td>UP or DOWN sign agreement across the union of both models' Top 100 response genes.</td><td>Primary selection metric. The model with the highest average agreement with the other models becomes the primary model.</td></tr>
+          <tr><td>Top 100 Jaccard</td><td><code>intersection(Top100 A, Top100 B) / union(Top100 A, Top100 B)</code></td><td>Overlap between the gene sets considered most affected by each model.</td></tr>
+          <tr><td>Compared Observed Genes</td><td>Number of input-observed genes used in the pairwise comparison.</td><td>Comparison coverage and quality control.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Primary-model Selection and Correction</h3>
+    <div class="table-scroll">
+      <table class="help-table compact-table">
+        <thead><tr><th>Metric</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td>Successful Models</td><td>Number of completed models from 0 to 3.</td></tr>
+          <tr><td>Consensus Level</td><td><code>full</code> = 3 successful models; <code>partial</code> = 2; <code>single_model_only</code> = 1; <code>failed</code> = 0.</td></tr>
+          <tr><td>Selected Primary Model</td><td>The model with the highest mean pairwise Top 100 Directional Agreement. Mean pairwise Delta Pearson resolves a tie.</td></tr>
+          <tr><td>Trend Consistency</td><td>The selected primary model's mean Top 100 directional agreement with the other available models. It is not experimental accuracy.</td></tr>
+          <tr><td>Constraint Models</td><td>The remaining models used to retain, reject, or direction-correct primary-model downstream genes.</td></tr>
+          <tr><td>Corrected Delta</td><td>Mean predicted KO-minus-control delta among models supporting the final majority direction.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="outputs" class="help-section">
+    <h2>Prediction Output Files</h2>
+    <div class="table-scroll">
+      <table class="help-table compact-table">
+        <thead><tr><th>File</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>metrics.json</code></td><td>Single-model perturbation statistics and input quality-control fields.</td></tr>
+          <tr><td><code>whole_dataset_pseudobulk.csv.gz</code></td><td>Control mean, predicted KO mean, delta, absolute delta, and direction for every response gene across all background cells.</td></tr>
+          <tr><td><code>celltype_pseudobulk.csv.gz</code></td><td>The same response summary calculated separately for each annotated cell type.</td></tr>
+          <tr><td><code>top_changed_genes.csv</code></td><td>Top 100 observed response genes ranked by absolute delta.</td></tr>
+          <tr><td><code>summary_arrays.npz</code></td><td>Compact numerical arrays used by the backend for fast agreement and summary calculations.</td></tr>
+          <tr><td><code>_SUCCESS</code></td><td>Completion marker showing that a dataset, target, and model task finished successfully.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="help-section interpretation-section">
+    <h2>How to Report a Result</h2>
+    <p>A suitable statement is: “The selected primary model predicted an upregulated or downregulated downstream response, supported by the constraint models.” Do not write “the prediction was highly accurate” unless accepted experimental ground-truth validation is available and explicitly reported.</p>
+  </section>
+
+  <section id="contact" class="help-section contact-section">
+    <h2>Contact</h2>
+    <div class="contact-list">
+      <div><strong>Professor Sanqi An</strong><a href="mailto:ansq@mail2.sysu.edu.cn">ansq@mail2.sysu.edu.cn</a></div>
+      <div><strong>Yabin Chen</strong><a href="mailto:2793276963@qq.com">2793276963@qq.com</a></div>
+    </div>
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="104" viewBox="0 0 660 104" role="img" aria-labelledby="title desc">
+  <title id="title">Institute of Life Sciences, Guangxi Medical University</title>
+  <desc id="desc">English institutional wordmark for the VKDB website footer.</desc>
+  <rect width="660" height="104" fill="none"/>
+  <g fill="#14212b" font-family="Arial, Helvetica, sans-serif">
+    <text x="8" y="43" font-size="33" font-weight="700">Institute of Life Sciences</text>
+    <text x="8" y="77" font-size="23" font-weight="500" fill="#743c24">Guangxi Medical University</text>
+  </g>
+  <rect x="8" y="90" width="208" height="4" rx="2" fill="#087f72"/>
+  <rect x="224" y="90" width="64" height="4" rx="2" fill="#146fc1"/>
+</svg>
