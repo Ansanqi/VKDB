@@ -1,0 +1,23 @@
+[Unit]
+Description=VKDB Django web application
+After=network.target
+
+[Service]
+Type=simple
+User=vkdb
+Group=vkdb
+WorkingDirectory=/opt/vkdb
+EnvironmentFile=/etc/vkdb/vkdb.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/vkdb/.venv/bin/gunicorn --bind 127.0.0.1:8000 --workers 1 --threads 4 --timeout 120 --access-logfile - --error-logfile - config.wsgi:application
+Restart=on-failure
+RestartSec=5
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/vkdb
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

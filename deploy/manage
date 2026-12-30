@@ -1,0 +1,9 @@
+#!/bin/sh
+# Run as the vkdb account. Read only the root-managed environment file.
+set -eu
+cd /opt/vkdb
+set -a
+. /etc/vkdb/vkdb.env
+set +a
+export PYTHONDONTWRITEBYTECODE=1
+exec /opt/vkdb/.venv/bin/python "$@"

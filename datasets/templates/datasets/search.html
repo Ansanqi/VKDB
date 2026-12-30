@@ -1,0 +1,70 @@
+{% extends "datasets/base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'datasets/catalog_search.css' %}">{% endblock %}
+
+{% block title %}Data Catalog{% endblock %}
+
+{% block content %}
+<section class="panel catalog-search-panel">
+    <h1>Data Catalog</h1>
+
+    <form class="search-form" method="get" action="{% url 'dataset_results' %}">
+        <label>
+            Cell Type or Cell Line
+            <select name="cell_type">
+                <option value="">All annotated cell types</option>
+                {% for cell_type in cell_types %}
+                    <option value="{{ cell_type.id }}">{{ cell_type.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label>
+            Target Gene
+            <input type="text" name="target_gene" placeholder="Example: TP53 / KRAS / MYC">
+        </label>
+
+        <label>
+            Dataset Content
+            <select name="data_content">
+                <option value="">All dataset content</option>
+                {% for value, label in top_level_content_options %}
+                    <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+                <optgroup label="Perturbation data">
+                    {% for value, label in perturbation_content_options %}
+                        <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </optgroup>
+            </select>
+        </label>
+
+        <label>
+            Disease Type
+            <select name="disease_type">
+                <option value="">All disease types</option>
+                {% regroup disease_options by disease_group as disease_groups %}
+                {% for group in disease_groups %}
+                    <optgroup label="{{ group.grouper }}">
+                        {% for disease in group.list %}
+                            <option value="{{ disease.id }}">{{ disease.name }}</option>
+                        {% endfor %}
+                    </optgroup>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label>
+            Data Shape
+            <select name="data_dimension">
+                <option value="">All data shapes</option>
+                {% for dimension in dimensions %}
+                    <option value="{{ dimension }}">{{ dimension }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <button type="submit">Search</button>
+    </form>
+</section>
+{% endblock %}

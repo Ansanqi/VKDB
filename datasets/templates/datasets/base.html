@@ -1,0 +1,40 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="VKDB provides downloadable single-cell datasets and virtual gene knockout predictions.">
+  <title>{% block title %}VKDB{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'datasets/styles.css' %}">
+  <link rel="stylesheet" href="{% static 'datasets/shared_nav.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-brand" href="{% url 'home_page' %}" aria-label="VKDB home">
+        <img class="site-brand-logo" src="{% static 'datasets/logos/vkdb_logo.svg' %}" alt="">
+        <span>Virtual Knockout Database</span>
+      </a>
+
+      <nav class="site-navigation" aria-label="Main navigation">
+        <a href="{% url 'home_page' %}" class="site-nav-link {% if request.resolver_match.url_name == 'home_page' %}is-active{% endif %}">Home</a>
+        <a href="{% url 'dataset_search' %}" class="site-nav-link {% if request.resolver_match.url_name == 'dataset_search' or request.resolver_match.url_name == 'dataset_results' or request.resolver_match.url_name == 'dataset_detail' %}is-active{% endif %}">Data Catalog</a>
+        <a href="{% url 'predictions:explorer' %}" class="site-nav-link {% if request.resolver_match.namespace == 'predictions' %}is-active{% endif %}">Virtual KO Explorer</a>
+        <a href="{% url 'help_page' %}" class="site-nav-link {% if request.resolver_match.url_name == 'help_page' %}is-active{% endif %}">Help</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="site-content">{% block content %}{% endblock %}</div>
+
+  <footer class="site-footer">
+    <div class="footer-logos" aria-label="Affiliated institutions">
+      <img src="{% static 'datasets/logos/gxmu_logo.svg' %}" alt="Guangxi Medical University" class="footer-seal">
+      <img src="{% static 'datasets/logos/life_sciences_logo.svg' %}" alt="School of Life Sciences and Medical Engineering, Guangxi Medical University" class="footer-college-seal">
+    </div>
+    <p>Copyright &copy; 2026 <strong>Guangxi Medical University</strong> and <strong>School of Life Sciences and Medical Engineering, Guangxi Medical University</strong><br>All rights reserved.</p>
+  </footer>
+</body>
+</html>

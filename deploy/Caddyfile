@@ -1,0 +1,10 @@
+vkdb.example.org {
+    encode zstd gzip
+    handle_path /static/* {
+        root * /srv/vkdb/staticfiles
+        file_server
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8000
+    }
+}

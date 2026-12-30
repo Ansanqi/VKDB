@@ -1,0 +1,164 @@
+{% extends "datasets/base.html" %}
+{% load static %}
+
+{% block title %}Virtual KO Explorer{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'predictions/explorer.css' %}">
+<style>
+  .primary-model-downloads { margin-top: 12px; padding-top: 10px; border-top: 1px solid #d5e4e0; }
+  .primary-model-downloads-label { display: block; margin-bottom: 6px; color: #52645f; font-size: 11px; font-weight: 700; }
+  .primary-model-downloads-links { display: flex; flex-wrap: wrap; gap: 6px; }
+  .primary-model-downloads-links a { display: inline-block; padding: 4px 8px; border: 1px solid #c8ddd6; border-radius: 4px; color: #176b57; font-size: 11px; line-height: 1.2; text-decoration: none; }
+  .primary-model-downloads-links a:hover { border-color: #176b57; background: #edf6f2; }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="ko-page">
+  <header class="ko-header">
+    <p class="eyebrow">Constrained virtual knockout response</p>
+    <h1>Virtual KO Explorer</h1>
+    <p>Select a dataset and knockout target to see the most strongly predicted downstream gene changes.</p>
+  </header>
+  <!-- VKDB_EXPLORER_FILTERS_START -->
+  <form class="ko-search" method="get" id="virtual-ko-search">
+    <label>
+      <span>Biological Context</span>
+      <select name="context_name" id="ko-context">
+        <option value="">All contexts</option>
+        {% for value in context_options %}<option value="{{ value }}" {% if value == selected_context %}selected{% endif %}>{{ value }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>Dataset</span>
+      <select name="dataset_name" id="ko-dataset" required>
+        {% for value in dataset_names %}<option value="{{ value }}" {% if value == selected_dataset %}selected{% endif %}>{{ value }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>Knockout Gene</span>
+      <input id="ko-gene" type="text" name="target_gene" list="knockout-gene-options" value="{{ selected_gene }}" placeholder="Enter a gene symbol, e.g. TP53" autocomplete="off" spellcheck="false" required>
+      <datalist id="knockout-gene-options">{% for value in genes %}<option value="{{ value }}"></option>{% endfor %}</datalist>
+      <small class="gene-index-status"><b id="ko-gene-count">{{ selected_dataset_gene_count }}</b> indexed knockout genes for this dataset</small>
+    </label>
+    <button type="submit">Show Response</button>
+  </form>
+  {{ dataset_options_by_context|json_script:"ko-dataset-options-data" }}
+  {{ gene_options_by_dataset|json_script:"ko-gene-options-data" }}
+  <script>
+    (() => {
+      const context = document.getElementById("ko-context");
+      const dataset = document.getElementById("ko-dataset");
+      const gene = document.getElementById("ko-gene");
+      const datalist = document.getElementById("knockout-gene-options");
+      const count = document.getElementById("ko-gene-count");
+      const datasetDataNode = document.getElementById("ko-dataset-options-data");
+      const dataNode = document.getElementById("ko-gene-options-data");
+      if (!context || !dataset || !gene || !datalist || !datasetDataNode || !dataNode) return;
+      const datasetsByContext = JSON.parse(datasetDataNode.textContent || "{}");
+      const optionsByDataset = JSON.parse(dataNode.textContent || "{}");
+      const refreshGenes = (clearGene = true) => {
+        const options = optionsByDataset[dataset.value] || [];
+        datalist.replaceChildren(...options.map(value => {
+          const option = document.createElement("option");
+          option.value = value;
+          return option;
+        }));
+        count.textContent = options.length;
+        if (clearGene) gene.value = "";
+      };
+      const refreshDatasets = () => {
+        const previousDataset = dataset.value;
+        const options = datasetsByContext[context.value] || datasetsByContext[""] || [];
+        dataset.replaceChildren(...options.map(value => {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = value;
+          return option;
+        }));
+        if (options.includes(previousDataset)) dataset.value = previousDataset;
+        refreshGenes(true);
+      };
+      context.addEventListener("change", refreshDatasets);
+      dataset.addEventListener("change", () => refreshGenes(true));
+      gene.addEventListener("input", () => {
+        gene.value = gene.value.toUpperCase().replace(/\s+/g, "");
+      });
+      refreshGenes(false);
+    })();
+  </script>
+  <!-- VKDB_EXPLORER_FILTERS_END -->
+
+  {% if task %}
+    <section class="task-summary" aria-label="Selected virtual knockout task">
+      <div><span>Knockout Target</span><strong>{{ task.target_gene }}</strong></div>
+      <div><span>Dataset</span><strong>{{ task.dataset_name }}</strong></div>
+      <div><span>Biological Context</span><strong>{{ context_display }}</strong></div>
+      <div><span>Cell Type</span><strong>{{ task.cell_type|default:"Not specified" }}</strong></div>
+    </section>
+
+    <section class="result-lead">
+      <div class="target-message">
+        <span>Predicted response</span>
+        <h2>{{ task.target_gene }} knockout changes downstream gene expression</h2>
+        <p>Positive corrected delta indicates predicted upregulation; negative corrected delta indicates predicted downregulation.</p>
+      </div>
+      <div class="primary-model-card">
+        <span>Selected Primary Model</span>
+        <strong>{{ primary_model_name }}</strong>
+        <div class="primary-score"><span>Trend Consistency</span><b>{{ primary_consistency_score }}</b></div>
+        <p>Selected for the highest mean pairwise Top 100 directional agreement across {{ model_count }} available models. Constraint models: {{ constraint_models_display }}. This is not an experimental accuracy score.</p>
+        {% for prediction in task.model_predictions.all %}
+          {% if prediction.model_display_name == primary_model_name %}
+            {% if prediction.metrics_path or prediction.top_genes_path %}
+              <div class="primary-model-downloads" aria-label="Downloads for {{ prediction.model_display_name }}">
+                <span class="primary-model-downloads-label">{{ prediction.model_display_name }} files</span>
+                <div class="primary-model-downloads-links">
+                  {% if prediction.metrics_path %}<a href="{% url 'predictions:download' prediction.id 'metrics' %}">metrics.json</a>{% endif %}
+                  {% if prediction.top_genes_path %}<a href="{% url 'predictions:download' prediction.id 'top-genes' %}">top_changed_genes.csv</a>{% endif %}
+                </div>
+              </div>
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="direction-section" aria-labelledby="direction-title">
+      <div class="section-heading">
+        <h2 id="direction-title">Downstream Gene Direction</h2>
+        <p>Primary-model genes are retained when at least one constraint model supports the direction; a two-model majority can correct it.</p>
+      </div>
+      <div class="direction-grid">
+        <article class="direction-panel up-panel">
+          <header><span class="direction-symbol" aria-hidden="true">&uarr;</span><div><h3>Upregulated Genes</h3><p>Higher expression after virtual KO</p></div></header>
+          <div class="gene-list">
+            {% for gene in up_genes %}<div class="gene-row"><strong>{{ gene.gene }}</strong><span>{{ gene.corrected_delta_display }}</span><small>{{ gene.support }}/{{ gene.models_reported }} support</small></div>{% empty %}<p class="empty-list">No constrained upregulated genes found.</p>{% endfor %}
+          </div>
+        </article>
+        <article class="direction-panel down-panel">
+          <header><span class="direction-symbol" aria-hidden="true">&darr;</span><div><h3>Downregulated Genes</h3><p>Lower expression after virtual KO</p></div></header>
+          <div class="gene-list">
+            {% for gene in down_genes %}<div class="gene-row"><strong>{{ gene.gene }}</strong><span>{{ gene.corrected_delta_display }}</span><small>{{ gene.support }}/{{ gene.models_reported }} support</small></div>{% empty %}<p class="empty-list">No constrained downregulated genes found.</p>{% endfor %}
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="consensus-table-section">
+      <h2>Top Constrained Downstream Genes</h2>
+      <div class="table-scroll">
+        <table class="consensus-table">
+          <thead><tr><th>Rank</th><th>Downstream Gene</th><th>Corrected Direction</th><th>Corrected Delta</th><th>Model Support</th></tr></thead>
+          <tbody>
+            {% for gene in consensus_rows %}<tr><td>{{ gene.rank }}</td><td><strong>{{ gene.gene }}</strong></td><td><span class="direction-badge direction-{{ gene.direction|lower }}">{{ gene.direction }}</span></td><td>{{ gene.corrected_delta_display }}</td><td>{{ gene.support }}/{{ gene.models_reported }} support &middot; {{ gene.status }}</td></tr>{% empty %}<tr><td colspan="5">No constrained downstream genes are available for this task.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="method-note">Corrected Delta averages the models supporting the majority direction. Ranking starts from the primary model's Top 100 response genes. See <a href="{% url 'help_page' %}#agreement">Help</a> for interpretation.</p>
+    </section>
+  {% else %}
+    <p class="empty-state">No matching prediction was found.</p>
+  {% endif %}
+</main>
+{% endblock %}

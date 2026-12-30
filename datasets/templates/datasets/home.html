@@ -1,0 +1,71 @@
+{% extends "datasets/base.html" %}
+{% load static %}
+
+{% block title %}VKDB Home{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'datasets/home.css' %}">{% endblock %}
+
+{% block content %}
+<main class="home-page">
+  <section class="home-hero" aria-labelledby="home-title">
+    <img class="home-logo" src="{% static 'datasets/logos/vkdb_logo.svg' %}" alt="VKDB logo">
+    <p class="home-kicker">Single-cell data and in silico perturbation</p>
+    <h1 id="home-title">Virtual Knockout Database</h1>
+    <p class="home-summary">VKDB is an integrated resource for virtual gene perturbation prediction and curated perturbation datasets, supporting downstream response exploration, model training, and comparative analysis.</p>
+    <div class="home-actions">
+      <a class="primary-action" href="{% url 'dataset_search' %}">Browse Data Catalog</a>
+      <a class="secondary-action" href="{% url 'predictions:explorer' %}">Explore Virtual KO</a>
+    </div>
+  </section>
+
+  <section class="home-stats" aria-label="Database overview">
+    <div><strong>{{ dataset_count }}</strong><span>Downloadable datasets</span></div>
+    <div><strong>{{ target_gene_count }}</strong><span>Indexed target genes</span></div>
+    <div><strong>{{ prediction_task_count }}</strong><span>Virtual KO tasks</span></div>
+    <div><strong>3</strong><span>Prediction models</span></div>
+  </section>
+
+
+  <section class="home-modules" aria-labelledby="module-title">
+    <div class="section-heading">
+      <p>Database modules</p>
+      <h2 id="module-title">Two ways to work with VKDB</h2>
+    </div>
+    <div class="module-grid">
+      <article class="module-card">
+        <span class="module-number">01</span>
+        <h3>Data Catalog</h3>
+        <p>Filter downloadable datasets by cell type, target gene, dataset content, disease context, and data shape. Open each record to preview its observation table.</p>
+        <a href="{% url 'dataset_search' %}">Open Data Catalog <span aria-hidden="true">&rarr;</span></a>
+      </article>
+      <article class="module-card">
+        <span class="module-number">02</span>
+        <h3>Virtual KO Explorer</h3>
+        <p>Select a biological context and target gene, then review the automatically selected primary model and downstream gene directions constrained by the other two models.</p>
+        <a href="{% url 'predictions:explorer' %}">Open Virtual KO Explorer <span aria-hidden="true">&rarr;</span></a>
+      </article>
+    </div>
+  </section>
+
+  <section class="architecture-section" aria-labelledby="architecture-title">
+    <div class="architecture-heading">
+      <p>Prediction workflow</p>
+      <h2 id="architecture-title">Model Architecture</h2>
+      <p>Basal expression and perturbation context are encoded by graph-based modules and integrated into a conditional diffusion process to predict the perturbed transcriptome.</p>
+    </div>
+    <div class="architecture-figure-wrap">
+      <a class="architecture-figure" href="{% static 'datasets/figures/model_architecture.pdf' %}" target="_blank" rel="noopener" title="Open the original model architecture PDF">
+        <img src="{% static 'datasets/figures/model_architecture.webp' %}" alt="VKDB model architecture from basal expression and perturbation context to the predicted perturbed transcriptome">
+      </a>
+    </div>
+  </section>
+
+  <section class="home-methods" aria-labelledby="method-title">
+    <div>
+      <p class="section-label">Interpretation first</p>
+      <h2 id="method-title">Perturbation magnitude is not prediction accuracy</h2>
+    </div>
+    <p>Displayed scores describe predicted effect size, input coverage, or agreement between models. Experimental validation is intentionally hidden in the current release. The Help page explains every metric and the limits of interpretation.</p>
+    <a href="{% url 'help_page' %}">Read the metric guide</a>
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,12 @@
+.catalog-search-panel {
+  box-sizing: border-box;
+  width: min(1120px, calc(100% - 32px));
+  margin: 28px auto 36px;
+}
+
+@media (max-width: 720px) {
+  .catalog-search-panel {
+    width: min(100% - 20px, 1120px);
+    margin-top: 18px;
+  }
+}
